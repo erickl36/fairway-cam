@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fairway Camera Check</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f4; padding: 15px; color: #333; margin: 0; }
+        .card { background: white; padding: 25px 15px; border-radius: 10px; max-width: 500px; margin: 20px auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .btn { background: #2ecc71; color: white; padding: 15px 30px; font-size: 18px; border: none; border-radius: 5px; cursor: pointer; display: none; width: 100%; box-sizing: border-box; font-weight: bold; }
+        .timer { font-size: 24px; color: #e74c3c; margin: 10px; font-weight: bold; }
+        .status-msg { font-size: 16px; color: #7f8c8d; margin: 15px 0; font-weight: bold; }
+        
+        /* Video Container for Stacking Streams */
+        .video-container { display: none; margin-top: 15px; }
+        video { width: 100%; background: black; margin-bottom: 15px; border-radius: 6px; }
+        .cam-label { text-align: left; font-size: 14px; font-weight: bold; color: #7f8c8d; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>8th Hole Fairway Check</h2>
+        <div id="status" class="status-msg">Checking your location...</div>
+        
+        <button class="btn" id="viewBtn" onclick="startStreams()">View Live Feeds</button>
+        <div class="timer" id="countdown"></div>
+        
+        <!-- Both Video Players Stacked Vertically -->
+        <div id="streams" class="video-container">
+            <div class="cam-label">Camera 1: Hill Overview</div>
+            <video id="camera1" controls autoplay muted playsinline></video>
+            
+            <div class="cam-label">Camera 2: Clearing Blind Spot</div>
+            <video id="camera2" controls autoplay muted playsinline></video>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURATION: SET YOUR TEE BOX LOCATION
+        // ==========================================
+        const TEE_LAT = 44.3643;        // Replace with your tee box Latitude
+        const TEE_LON = -98.2141;       // Replace with your tee box Longitude
+        const MAX_DISTANCE_YARDS = 100; // Radius allowance around tee box
+        
+        const statusDiv = document.getElementById('status');
+        const viewBtn = document.getElementById('viewBtn');
+        const streamsDiv = document.getElementById('streams');
+
+        window.onload = function() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(verifyLocation, handleLocationError, {
+                    enableHighAccuracy: true
+                });
+            } else {
+                statusDiv.innerHTML = "❌ Geolocation not supported by this browser.";
+            }
+        };
+
+        function verifyLocation(position) {
+            const userLat = position.coords.latitude;
+            const userLon = position.coords.longitude;
+            const distance = calculateDistanceInYards(userLat, userLon, TEE_LAT, TEE_LON);
+            
+            if (distance <= MAX_DISTANCE_YARDS) {
+                statusDiv.innerHTML = "✅ Location Verified (At Tee Box)";
+                statusDiv.style.color = "#2ecc71";
+                viewBtn.style.display = "inline-block";
+            } else {
+                statusDiv.innerHTML = "❌ Access Denied. You must be at the tee box to view this feed.";
+                statusDiv.style.color = "#e74c3c";
+            }
+        }
+
+        function handleLocationError(error) {
+            statusDiv.style.color = "#e74c3c";
+            if (error.code === error.PERMISSION_DENIED) {
+                statusDiv.innerHTML = "❌ Location permission denied. Please allow location access.";
+            } else {
+                statusDiv.innerHTML = "❌ Unable to determine your location. Try reloading.";
+            }
+        }
+
+        function calculateDistanceInYards(lat1, lon1, lat2, lon2) {
+            const R = 6371000; 
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return (R * c) * 1.09361; 
+        }
+
+        // Dual Camera 10-Second Streaming Logic
+        function startStreams() {
+            var v1 = document.getElementById('camera1');
+            var v2 = document.getElementById('camera2');
+            var countdown = document.getElementById('countdown');
+            var timeLeft = 10;
+
+            streamsDiv.style.display = "block";
+            viewBtn.style.display = "none";
+            statusDiv.style.display = "none";
+            
+            // Link your two respective Cloudflare / MediaMTX stream URLs here
+            v1.src = "https://your-cloudflare-tunnel-url.com/cam1/live.m3u8"; 
+            v2.src = "https://your-cloudflare-tunnel-url.com/cam2/live.m3u8"; 
+            
+            v1.play();
+            v2.play();
+
+            var timer = setInterval(function() {
+                timeLeft--;
+                countdown.innerHTML = "Closing feeds in: " + timeLeft + "s";
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    
+                    // Kill BOTH streams immediately to drop data usage to 0
+                    v1.pause(); v1.src = ""; v1.load();
+                    v2.pause(); v2.src = ""; v2.load();
+                    
+                    streamsDiv.style.display = "none";
+                    countdown.innerHTML = "";
+                    statusDiv.style.display = "block";
+                    viewBtn.style.display = "inline-block";
+                    viewBtn.innerHTML = "Check Again";
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
