@@ -19,7 +19,7 @@
 <body>
 
     <div class="card">
-        <h2>8th Hole Fairway Check</h2>
+        <h2>9th Hole Fairway Check</h2>
         <div id="status" class="status-msg">Checking your location...</div>
         
         <button class="btn" id="viewBtn" onclick="startStreams()">View Live Feeds</button>
@@ -27,11 +27,11 @@
         
         <!-- Both Video Players Stacked Vertically -->
         <div id="streams" class="video-container">
-            <div class="cam-label">Camera 1: Hill Overview</div>
-            <video id="camera1" controls autoplay muted playsinline></video>
+            <div class="cam-label">#3 Fairway Camera</div>
+            <video id="camera3" controls autoplay muted playsinline></video>
             
-            <div class="cam-label">Camera 2: Clearing Blind Spot</div>
-            <video id="camera2" controls autoplay muted playsinline></video>
+            <div class="cam-label">#9 Fairway Camera</div>
+            <video id="camera9" controls autoplay muted playsinline></video>
         </div>
     </div>
 
@@ -39,8 +39,8 @@
         // ==========================================
         // CONFIGURATION: SET YOUR TEE BOX LOCATION
         // ==========================================
-        const TEE_LAT = 44.3643;        // Replace with your tee box Latitude
-        const TEE_LON = -98.2141;       // Replace with your tee box Longitude
+        const TEE_LAT = 44.354302;        // Replace with your tee box Latitude
+        const TEE_LON = -98.201462;       // Replace with your tee box Longitude
         const MAX_DISTANCE_YARDS = 100; // Radius allowance around tee box
         
         const statusDiv = document.getElementById('status');
@@ -92,8 +92,8 @@
 
         // Dual Camera 10-Second Streaming Logic
         function startStreams() {
-            var v1 = document.getElementById('camera1');
-            var v2 = document.getElementById('camera2');
+            var v1 = document.getElementById('camera3');
+            var v2 = document.getElementById('camera9');
             var countdown = document.getElementById('countdown');
             var timeLeft = 10;
 
